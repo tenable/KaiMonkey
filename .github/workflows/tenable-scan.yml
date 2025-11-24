@@ -1,0 +1,25 @@
+name: CI WAS Scan
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+jobs:
+  tenablescan:
+    name: was-cicd
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone repo
+        uses: actions/checkout@v2
+      - name: Build + Run PetStore
+        run: |
+          docker pull swaggerapi/petstore
+          docker run -d -e SWAGGER_URL=http://petstore:8080 -e SWAGGER_BASE_PATH=/v2 --name petstore swaggerapi/petstore
+      - name: Run WAS
+        run: |
+          docker pull tenable/was-scanner:latest
+          docker run -v $(pwd):/scanner -t -e WAS_MODE=cicd -e ACCESS_KEY=${ACCESS_KEY} -e SECRET_KEY=${SECRET_KEY} --link petstore tenable/was-scanner:latest || true
+          ls $(pwd)
+        env:
+          ACCESS_KEY: ${{ secrets.TENABLE_SECRETKEY }}
+          SECRET_KEY: ${{ secrets.TENABLE_ACCESSKEY }}
